@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Devisly — Créateur de devis en MAD</title>
+    <title>Devisly — InvoiceFlow · Devis et factures</title>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
@@ -17,9 +17,48 @@
         </button>
       </nav>
     </header>
+    <div class="tabs">
+      <button id="quote">Mon devis</button
+      ><button id="ledger">Mes factures</button>
+    </div>
     <main>
+      <div id="tracking" hidden>
+        <h1>Mes factures</h1>
+        <div id="stats"></div>
+        <section>
+          <h2>Historique</h2>
+          <div id="history"></div>
+        </section>
+        <section id="details" hidden>
+          <h2 id="selected"></h2>
+          <p id="deadline"></p>
+          <button id="paid"></button>
+          <label
+            >Brouillon à vérifier<textarea
+              readonly
+              rows="6"
+              id="message"
+            ></textarea>
+          </label>
+          <button id="copy">Copier le message</button>
+          <small>Aucun envoi automatique. Joignez le PDF avant l’envoi.</small>
+        </section>
+      </div>
       <form id="editor">
         <h1>Mon devis</h1>
+        <section class="convert">
+          <h2>Transformer en facture</h2>
+          <div class="pair">
+            <label
+              >Date de facture<input id="issued" type="date" required /></label
+            ><label>Échéance<input id="due" type="date" required /></label>
+          </div>
+          <button type="button" id="convert">Créer la facture →</button>
+          <small
+            >Une facture par référence de devis. Le devis reste
+            modifiable.</small
+          >
+        </section>
         <section>
           <h2><i data-lucide="users"></i>Coordonnées</h2>
           <div class="pair">

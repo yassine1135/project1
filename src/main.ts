@@ -52,13 +52,14 @@ function load() {
   }
 }
 let draft: typeof sample = load();
+const currentDraft = () => draft;
 const money = (value: number) =>
   (value / 100).toLocaleString("fr-FR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 
-function render() {
+function render(draft: typeof sample = currentDraft()) {
   for (const [name, value] of Object.entries(draft)) {
     if (typeof value === "string" && el(name)) el(name).textContent = value;
   }
@@ -174,11 +175,206 @@ el("reset").onclick = () => {
   save();
   (form.elements.namedItem("client") as HTMLInputElement).focus();
 };
+import { dueDate, state, numberFor } from "./invoices";
+type Invoice = {
+  quote: typeof sample;
+  issued: string;
+  due: string;
+  paid: boolean;
+  id: string;
+};
+const store = "devisly.invoices.v1";
+const issued = el("issued") as HTMLInputElement;
+const due = el("due") as HTMLInputElement;
+issued.value = today();
+function dates() {
+  due.min = issued.value;
+  due.value = issued.value ? dueDate(issued.value) : "";
+}
+dates();
+issued.onchange = dates;
+let selected: Invoice | undefined;
+function read(): Invoice[] {
+  const records = JSON.parse(localStorage.getItem(store) || "[]");
+  if (!Array.isArray(records)) throw Error();
+  return records;
+}
+function total(i: Invoice) {
+  const q = i.quote;
+  return calculate(q.items, q.discount, q.tax).total;
+}
+function fr(date: string) {
+  return date.split("-").reverse().join("/");
+}
+function mode(tracking: boolean) {
+  el("tracking").hidden = !tracking;
+  form.hidden = tracking;
+  el("reset").hidden = tracking;
+  el("ledger").classList.toggle("active", tracking);
+  el("quote").classList.toggle("active", !tracking);
+  document.querySelector("h3")!.textContent = tracking ? "FACTURE" : "DEVIS";
+}
+function openInvoice(id?: string) {
+  const rows = read().reverse();
+  selected = rows.find((i) => i.id === id) ?? rows[0];
+  mode(true);
+  const history = el("history");
+  history.replaceChildren();
+  el("stats").replaceChildren();
+  for (const status of ["En attente", "En retard", "Payée"]) {
+    const amount = rows
+      .filter((i) => state(i, today()) === status)
+      .reduce((sum, i) => sum + total(i), 0);
+    const card = document.createElement("div");
+    const value = document.createElement("b");
+    value.textContent = money(amount) + " DH";
+    card.append(status, value);
+    el("stats").append(card);
+  }
+  for (const i of rows) {
+    const button = document.createElement("button");
+    const badge = document.createElement("span");
+    badge.textContent = state(i, today());
+    badge.className = i.paid ? "green" : i.due < today() ? "red" : "amber";
+    button.append(i.id + " · " + i.quote.client, badge);
+    button.onclick = () => openInvoice(i.id);
+    if (selected === i) button.className = "chosen";
+    history.append(button);
+  }
+  const i = selected;
+  el("details").hidden = !i;
+  document.querySelector("aside")!.hidden = !i;
+  el("print").hidden = !i;
+  if (!i) {
+    history.textContent = "Créez votre première facture depuis « Mon devis ».";
+    return;
+  }
+  const amount = money(total(i)) + " DH";
+  const when = fr(i.due);
+  const status = state(i, today());
+  el("selected").textContent = i.id + " · " + i.quote.client;
+  el("deadline").textContent = "Échéance le " + when + " · " + amount;
+  el("paid").textContent = i.paid
+    ? "Annuler le règlement"
+    : "Marquer comme payée";
+  const text = i.paid
+    ? "Merci pour votre règlement de " +
+      amount +
+      " pour la facture " +
+      i.id +
+      "."
+    : status === "En retard"
+      ? "Sauf erreur de notre part, la facture " +
+        i.id +
+        " de " +
+        amount +
+        ", échue le " +
+        when +
+        ", reste à régler. Pourriez-vous nous confirmer la date du règlement ?"
+      : "Veuillez trouver ci-joint la facture " +
+        i.id +
+        " de " +
+        amount +
+        ", à régler avant le " +
+        when +
+        " inclus.";
+  (el("message") as HTMLTextAreaElement).value =
+    "Bonjour " +
+    i.quote.client +
+    ",\n\n" +
+    text +
+    "\n\nCordialement,\n" +
+    i.quote.seller;
+  el("copy").textContent = "Copier le message";
+  render({
+    ...i.quote,
+    ref: i.id,
+    date: i.issued,
+    notes: "Devis " + i.quote.ref + " · Échéance le " + when + " · " + status,
+  });
+}
+function edit() {
+  selected = undefined;
+  mode(false);
+  document.querySelector("aside")!.hidden = false;
+  el("print").hidden = false;
+  render();
+}
+function safely(action: () => void) {
+  try {
+    action();
+  } catch {
+    alert("Stockage local indisponible. Aucune nouvelle opération confirmée.");
+  }
+}
+el("ledger").onclick = () => safely(() => openInvoice());
+el("quote").onclick = edit;
+el("convert").onclick = () =>
+  safely(() => {
+    if (!form.reportValidity()) return;
+    if (
+      !draft.ref.trim() ||
+      !draft.client.trim() ||
+      !draft.seller.trim() ||
+      draft.items.some((item) => !item.description.trim())
+    )
+      return alert("Complétez les champs obligatoires.");
+    if (issued.value < draft.date || issued.value > today())
+      return alert(
+        "La date de facture doit être comprise entre la date du devis et aujourd’hui.",
+      );
+    const rows = read();
+    const match = rows.find(
+      (i) =>
+        i.quote.ref.trim().toLowerCase() === draft.ref.trim().toLowerCase(),
+    );
+    if (match) {
+      alert("Référence déjà facturée. Ouverture de la facture existante.");
+      openInvoice(match.id);
+      return;
+    }
+    const invoice = {
+      id: numberFor(rows.length),
+      quote: structuredClone(draft),
+      issued: issued.value,
+      due: due.value,
+      paid: false,
+    };
+    localStorage.setItem(store, JSON.stringify([...rows, invoice]));
+    openInvoice(invoice.id);
+  });
+el("paid").onclick = () =>
+  safely(() => {
+    const rows = read();
+    const i = rows.find((row) => row.id === selected?.id);
+    if (!i) return;
+    i.paid = !i.paid;
+    localStorage.setItem(store, JSON.stringify(rows));
+    openInvoice(i.id);
+  });
+el("copy").onclick = async () => {
+  const input = el("message") as HTMLTextAreaElement;
+  try {
+    await navigator.clipboard.writeText(input.value);
+    el("copy").textContent = "Message copié ✓";
+  } catch {
+    input.select();
+    el("copy").textContent = "Utilisez Ctrl+C ou Cmd+C";
+  }
+};
 el("print").onclick = () => {
-  if (!form.reportValidity()) return;
+  if (!selected && !form.reportValidity()) return;
   const title = document.title;
-  document.title = draft.ref + " - " + draft.client;
+  document.title = selected?.id ?? draft.ref;
   window.print();
   document.title = title;
 };
+let last = today();
+setInterval(() => {
+  if (last !== today()) {
+    last = today();
+    if (selected) safely(() => openInvoice(selected?.id));
+  }
+}, 30000);
 drawForm();
+edit();
