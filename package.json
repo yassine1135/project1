@@ -1,0 +1,33 @@
+{
+  "name": "devisly",
+  "version": "1.0.0",
+  "description": "A French-language quote builder for Moroccan freelancers",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "tsc --noEmit && vite build --base=./",
+    "dev": "vite",
+    "start": "vite"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yassine1135/project1.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/yassine1135/project1/issues"
+  },
+  "homepage": "https://github.com/yassine1135/project1#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "lucide": "^1.96.0"
+  }
+}

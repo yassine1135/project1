@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Devisly — Créateur de devis en MAD</title>
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong><span class="logo">D</span>Devisly</strong>
+        <span id="status" role="status"></span>
+        <button id="reset"><i data-lucide="file-plus-2"></i>Nouveau</button>
+        <button id="print">
+          <i data-lucide="download"></i>Exporter en PDF
+        </button>
+      </nav>
+    </header>
+    <main>
+      <form id="editor">
+        <h1>Mon devis</h1>
+        <section>
+          <h2><i data-lucide="users"></i>Coordonnées</h2>
+          <div class="pair">
+            <label
+              >Votre entreprise<input
+                name="seller"
+                required
+                placeholder="Nom ou raison sociale"
+            /></label>
+            <label
+              >Client<input name="client" required placeholder="Nom du client"
+            /></label>
+            <label
+              >Votre contact<input
+                name="contact"
+                placeholder="Téléphone ou e-mail"
+            /></label>
+            <label
+              >Adresse du client<input name="address" placeholder="Ville, pays"
+            /></label>
+          </div>
+        </section>
+        <section>
+          <h2><i data-lucide="list"></i>Prestations</h2>
+          <div class="line captions">
+            <span>Description</span><span>Qté</span><span>Prix HT (DH)</span>
+          </div>
+          <div id="items"></div>
+          <button type="button" id="add">
+            <i data-lucide="plus"></i>Ajouter une ligne
+          </button>
+        </section>
+        <section>
+          <h2><i data-lucide="settings-2"></i>Détails du devis</h2>
+          <div class="pair">
+            <label>Référence<input name="ref" required /></label>
+            <label
+              >Date d’émission<input name="date" required type="date"
+            /></label>
+            <label
+              >Remise (%)<input
+                name="discount"
+                required
+                type="number"
+                min="0"
+                max="100"
+                step=".01"
+            /></label>
+            <label
+              >TVA (%)<input
+                name="tax"
+                required
+                type="number"
+                min="0"
+                max="100"
+                step=".01"
+            /></label>
+            <label class="wide"
+              >Conditions<textarea rows="3" name="notes"></textarea>
+            </label>
+          </div>
+        </section>
+      </form>
+      <aside>
+        <div class="bar">
+          <i data-lucide="eye"></i>Aperçu en direct<span>MAD · A4</span>
+        </div>
+        <article>
+          <div class="top">
+            <div>
+              <div id="mark"></div>
+              <b id="seller"></b><small id="contact"></small>
+            </div>
+            <div>
+              <h3>DEVIS</h3>
+              <b id="ref"></b><small id="date"></small>
+            </div>
+          </div>
+          <div class="to">ADRESSÉ À</div>
+          <b id="client"></b><small id="address"></small>
+          <table>
+            <thead>
+              <tr>
+                <th>Prestation</th>
+                <th>Qté</th>
+                <th>Prix HT</th>
+                <th>Total HT</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="summary"></div>
+          <footer><b>Conditions</b><small id="notes"></small></footer>
+        </article>
+      </aside>
+    </main>
+  </body>
+</html>
